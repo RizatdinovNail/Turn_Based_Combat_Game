@@ -11,9 +11,11 @@ public:
         RANGE
     };
     // Attack();
+    int id;
     std::string name;
     AttackType type;
     int damage;
+    int range;
 
 private:
 };

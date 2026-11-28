@@ -4,6 +4,7 @@
 #include "consumable.h"
 #include <map>
 #include "playerState.h"
+#include "attack.h"
 
 class PlayerState;
 
@@ -16,9 +17,10 @@ public:
     void MoveRight(float);
     void MoveLeft(float);
     void ReciveDamage(int);
-    void Attack(Player &, int);
+    void AttackOponent(Player &, int);
     void UseConsumable();
     void Heal(int);
+    void Jump(Vector3);
 
     int id;
     Model model;
@@ -35,6 +37,7 @@ public:
     int action_points;
 
     PlayerClass player_class;
+    Attack chosen_attack;
     std::map<Consumable, int> inventory;
 
     void setState(PlayerState &newState);

@@ -41,6 +41,11 @@ void Player::MoveRight(float gridSpacing)
     speed -= 5;
 }
 
+void Player::Jump(Vector3 position)
+{
+    this->position = position;
+}
+
 void Player::ReciveDamage(int damage)
 {
     hp -= damage;
@@ -51,7 +56,7 @@ void Player::Heal(int health)
     hp += health;
 }
 
-void Player::Attack(Player &enemy, int attack_id)
+void Player::AttackOponent(Player &enemy, int attack_id)
 {
     int dice_result = RollDice(20);
     if (dice_result >= enemy.ac)

@@ -14,6 +14,15 @@ struct TileInstance
     int damage = 0;
 };
 
+enum class AimDir
+{
+    None,
+    Up,
+    Down,
+    Left,
+    Right
+};
+
 class Game
 {
 public:
@@ -33,7 +42,12 @@ private:
     float grid_offset = 0.0f;
     float min_bound = 0.0f;
     float max_bound = 0.0f;
-
+    bool isJumping = false;
+    bool isAttacking = false;
+    int chosingIndex = 0;
+    int hoveredCellIdx = -1;
+    int chosenStep = 0;
+    AimDir lastAimDir = AimDir::None;
     Texture2D texture{};
     Texture2D player_texture{};
 
@@ -57,4 +71,5 @@ private:
     void TryMoveHuman(float dx, float dz);
     bool IsWithinBounds(float coord) const;
     bool TryGetCellIndex(Vector3 worldPos, size_t &outIdx) const;
+    void ChoseGridCell(bool, bool);
 };

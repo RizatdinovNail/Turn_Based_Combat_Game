@@ -92,6 +92,16 @@ void Game::DrawMap() const
         const Tile &proto = tilePrototypes[cell.protoIdx];
         DrawModel(proto.model, cell.position, cell.scale, WHITE);
     }
+
+    if ((isJumping || isAttacking) && hoveredCellIdx >= 0 &&
+        static_cast<size_t>(hoveredCellIdx) < gridCells.size())
+    {
+        const TileInstance &target = gridCells[static_cast<size_t>(hoveredCellIdx)];
+        const Vector3 highlightPos = {target.position.x, target.position.y + 0.05f, target.position.z};
+        const Color highlightColor = isAttacking ? RED : GREEN;
+
+        DrawCubeWires(highlightPos, grid_spacing * 0.95f, 0.25f, grid_spacing * 0.95f, highlightColor);
+    }
 }
 
 void Game::InitPlayers()
@@ -134,22 +144,77 @@ void Game::HandleInput()
     switch (GetKeyPressed())
     {
     case KEY_DOWN:
-        TryMoveHuman(0.0f, grid_spacing);
+        if (isJumping || isAttacking)
+            ChoseGridCell(true, true);
+        else
+            TryMoveHuman(0.0f, grid_spacing);
         break;
     case KEY_UP:
-        TryMoveHuman(0.0f, -grid_spacing);
+        if (isJumping || isAttacking)
+            ChoseGridCell(true, false);
+        else
+            TryMoveHuman(0.0f, -grid_spacing);
         break;
     case KEY_LEFT:
-        TryMoveHuman(-grid_spacing, 0.0f);
+        if (isJumping || isAttacking)
+            ChoseGridCell(false, false);
+        else
+            TryMoveHuman(-grid_spacing, 0.0f);
         break;
     case KEY_RIGHT:
-        TryMoveHuman(grid_spacing, 0.0f);
+        if (isJumping || isAttacking)
+            ChoseGridCell(false, true);
+        else
+            TryMoveHuman(grid_spacing, 0.0f);
         break;
     case KEY_SPACE:
+        isJumping = false;
+        isAttacking = false;
+        chosingIndex = 0;
+        chosenStep = 0;
+        hoveredCellIdx = -1;
         humanPlayer.setState(Pass::getInstance());
         humanPlayer.toggle();
         aiPlayer.setState(Play::getInstance());
         break;
+    case KEY_J:
+        if (isJumping)
+            return;
+        isJumping = true;
+        isAttacking = false;
+        chosingIndex = 0;
+        chosenStep = 0;
+        hoveredCellIdx = -1;
+        break;
+    case KEY_Q:
+        if (isAttacking)
+            return;
+        isJumping = false;
+        isAttacking = true;
+        chosingIndex = 0;
+        chosenStep = 0;
+        hoveredCellIdx = -1;
+        break;
+    case KEY_E:
+        isJumping = false;
+        isAttacking = false;
+        chosingIndex = 0;
+        chosenStep = 0;
+        hoveredCellIdx = -1;
+        break;
+    case KEY_ENTER:
+        if (isJumping)
+        {
+            humanPlayer.Jump(gridCells[static_cast<size_t>(hoveredCellIdx)].position);
+            humanPlayer.speed -= chosingIndex;
+        }
+        if (isAttacking)
+            humanPlayer.AttackOponent(aiPlayer, humanPlayer.chosen_attack.id);
+        isJumping = false;
+        isAttacking = false;
+        chosingIndex = 0;
+        chosenStep = 0;
+        hoveredCellIdx = -1;
     default:
         break;
     }
@@ -176,7 +241,6 @@ void Game::TryMoveHuman(float dx, float dz)
     if (TryGetCellIndex(humanPlayer.position, cellIdx))
     {
         const TileInstance &steppedCell = gridCells[cellIdx];
-        const Tile &proto = tilePrototypes[steppedCell.protoIdx];
 
         if (steppedCell.damage > 0)
         {
@@ -195,12 +259,78 @@ bool Game::TryGetCellIndex(Vector3 worldPos, size_t &outIdx) const
 {
     const int i = static_cast<int>(std::round((worldPos.x + grid_offset) / grid_spacing));
     const int j = static_cast<int>(std::round((worldPos.z + grid_offset) / grid_spacing));
-
+    std::cout << i << " " << j << std::endl;
     if (i < 0 || i >= grid_size || j < 0 || j >= grid_size)
         return false;
 
     outIdx = static_cast<size_t>(i) * static_cast<size_t>(grid_size) + static_cast<size_t>(j);
     return true;
+}
+
+static AimDir ToAimDir(bool vertical, bool positive)
+{
+    if (vertical && !positive)
+        return AimDir::Up;
+    if (vertical && positive)
+        return AimDir::Down;
+    if (!vertical && !positive)
+        return AimDir::Left;
+    return AimDir::Right;
+}
+
+void Game::ChoseGridCell(bool vertical, bool positive)
+{
+    int range;
+    if (isAttacking)
+        range = humanPlayer.chosen_attack.range;
+    else
+        range = humanPlayer.speed / 5;
+
+    if (range <= 0)
+        return;
+
+    const AimDir dir = ToAimDir(vertical, positive);
+    if (dir != lastAimDir)
+    {
+        chosenStep = 0;
+        lastAimDir = dir;
+    }
+
+    chosenStep = (chosenStep < range) ? (chosenStep + 1) : 1;
+
+    const float offset = grid_spacing * static_cast<float>(chosenStep);
+    Vector3 targetPos = humanPlayer.position;
+
+    switch (dir)
+    {
+    case AimDir::Up:
+        targetPos.z -= offset;
+        break;
+    case AimDir::Down:
+        targetPos.z += offset;
+        break;
+    case AimDir::Left:
+        targetPos.x -= offset;
+        break;
+    case AimDir::Right:
+        targetPos.x += offset;
+        break;
+    case AimDir::None:
+        return;
+    }
+
+    if (!IsWithinBounds(targetPos.x) || !IsWithinBounds(targetPos.z))
+    {
+        hoveredCellIdx = -1;
+        chosenStep = 0;
+        return;
+    }
+
+    size_t cellIdx = 0;
+    if (TryGetCellIndex(targetPos, cellIdx))
+    {
+        hoveredCellIdx = static_cast<int>(cellIdx);
+    }
 }
 
 void Game::Stop()

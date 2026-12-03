@@ -72,4 +72,5 @@ private:
     bool IsWithinBounds(float coord) const;
     bool TryGetCellIndex(Vector3 worldPos, size_t &outIdx) const;
     void ChoseGridCell(bool, bool);
+    void RunAITurn();
 };

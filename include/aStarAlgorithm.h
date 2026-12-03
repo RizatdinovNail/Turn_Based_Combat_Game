@@ -1,24 +1,25 @@
 #pragma once
 
+#include <utility>
+#include <vector>
+
 class aStarAlgorithm
 {
 public:
-    aStarAlgorithm(int, int);
+    using Position = std::pair<int, int>;
+
+    aStarAlgorithm(int rows, int cols);
+
+    std::vector<Position> aStarSearch(
+        const std::vector<std::vector<int>> &grid,
+        Position src,
+        Position dest) const;
 
 private:
-    int ROW, COL;
-    struct cell
-    {
-        int parent_i, parent_j;
-        double f, g, h;
-    };
+    int ROW;
+    int COL;
 
-    typedef pair<int, int> Pair;
-    typedef pair<double, pair<int, int>> pPair;
-    bool isValid(int, int);
-    bool isUnBlocked(int, int, int);
-    bool isDestination(int, int, Pair);
-    double calculateHValue(int, int, Pair);
-    void tracePath(cell, Pair);
-    void aStarSearch(int, Pair, Pair);
+    bool isValid(int row, int col) const;
+    bool isUnBlocked(int cell_id) const;
+    int calculateHValue(int row, int col, Position dest) const;
 };

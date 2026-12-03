@@ -1,5 +1,7 @@
 #include "game.h"
 #include "concretePlayerStates.h"
+#include "aStarAlgorithm.h"
+#include <array>
 #include "tiles.cpp"
 #include <cmath>
 #include <iostream>
@@ -176,6 +178,7 @@ void Game::HandleInput()
         humanPlayer.setState(Pass::getInstance());
         humanPlayer.toggle();
         aiPlayer.setState(Play::getInstance());
+        RunAITurn();
         break;
     case KEY_J:
         if (isJumping)
@@ -227,6 +230,94 @@ void Game::HandleInput()
     }
 }
 
+void Game::RunAITurn()
+{
+    std::vector<std::vector<int>> navGrid(
+        grid_size, std::vector<int>(grid_size));
+
+    for (int row = 0; row < grid_size; ++row)
+    {
+        for (int col = 0; col < grid_size; ++col)
+        {
+            const size_t index =
+                static_cast<size_t>(row) * static_cast<size_t>(grid_size) +
+                static_cast<size_t>(col);
+            const TileInstance &cell = gridCells[index];
+            navGrid[row][col] = tilePrototypes[cell.protoIdx].id;
+        }
+    }
+
+    size_t aiIndex = 0;
+    size_t humanIndex = 0;
+
+    if (TryGetCellIndex(aiPlayer.position, aiIndex) &&
+        TryGetCellIndex(humanPlayer.position, humanIndex))
+    {
+        const int aiRow = static_cast<int>(aiIndex / static_cast<size_t>(grid_size));
+        const int aiCol = static_cast<int>(aiIndex % static_cast<size_t>(grid_size));
+        const int humanRow = static_cast<int>(humanIndex / static_cast<size_t>(grid_size));
+        const int humanCol = static_cast<int>(humanIndex % static_cast<size_t>(grid_size));
+
+        navGrid[aiRow][aiCol] = 1;
+
+        const aStarAlgorithm pathfinder(grid_size, grid_size);
+        const std::array<aStarAlgorithm::Position, 4> offsets{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
+
+        std::vector<aStarAlgorithm::Position> bestPath;
+
+        for (const auto &[rowOffset, colOffset] : offsets)
+        {
+            const int goalRow = humanRow + rowOffset;
+            const int goalCol = humanCol + colOffset;
+
+            if (goalRow < 0 || goalRow >= grid_size ||
+                goalCol < 0 || goalCol >= grid_size ||
+                navGrid[goalRow][goalCol] == 5)
+            {
+                continue;
+            }
+
+            const auto path = pathfinder.aStarSearch(
+                navGrid, {aiRow, aiCol}, {goalRow, goalCol});
+
+            if (!path.empty() &&
+                (bestPath.empty() || path.size() < bestPath.size()))
+            {
+                bestPath = path;
+            }
+        }
+
+        for (size_t step = 1;
+             step < bestPath.size() && aiPlayer.speed >= 5;
+             ++step)
+        {
+            const auto [previousRow, previousCol] = bestPath[step - 1];
+            const auto [nextRow, nextCol] = bestPath[step];
+
+            if (nextRow > previousRow)
+                aiPlayer.MoveRight(grid_spacing);
+            else if (nextRow < previousRow)
+                aiPlayer.MoveLeft(grid_spacing);
+            else if (nextCol > previousCol)
+                aiPlayer.MoveDown(grid_spacing);
+            else if (nextCol < previousCol)
+                aiPlayer.MoveUp(grid_spacing);
+
+            size_t cellIndex = 0;
+            if (TryGetCellIndex(aiPlayer.position, cellIndex))
+            {
+                const TileInstance &cell = gridCells[cellIndex];
+                if (cell.damage > 0)
+                    aiPlayer.ReciveDamage(cell.damage);
+            }
+        }
+    }
+
+    aiPlayer.setState(Pass::getInstance());
+    aiPlayer.toggle();
+    humanPlayer.toggle();
+}
+
 void Game::TryMoveHuman(float dx, float dz)
 {
     const float nextX = humanPlayer.position.x + dx;
@@ -266,7 +357,6 @@ bool Game::TryGetCellIndex(Vector3 worldPos, size_t &outIdx) const
 {
     const int i = static_cast<int>(std::round((worldPos.x + grid_offset) / grid_spacing));
     const int j = static_cast<int>(std::round((worldPos.z + grid_offset) / grid_spacing));
-    std::cout << i << " " << j << std::endl;
     if (i < 0 || i >= grid_size || j < 0 || j >= grid_size)
         return false;
 

@@ -179,7 +179,11 @@ void Game::HandleInput()
         break;
     case KEY_J:
         if (isJumping)
+        {
+            isJumping = false;
             return;
+        }
+
         isJumping = true;
         isAttacking = false;
         chosingIndex = 0;
@@ -188,14 +192,17 @@ void Game::HandleInput()
         break;
     case KEY_Q:
         if (isAttacking)
+        {
+            isAttacking = false;
             return;
+        }
         isJumping = false;
         isAttacking = true;
         chosingIndex = 0;
         chosenStep = 0;
         hoveredCellIdx = -1;
         break;
-    case KEY_E:
+    case KEY_C:
         isJumping = false;
         isAttacking = false;
         chosingIndex = 0;

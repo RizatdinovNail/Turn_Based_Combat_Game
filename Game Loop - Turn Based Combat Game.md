@@ -12,7 +12,7 @@ Game Loop - Turn Based Combat Game
 10. Create Consumables
 11. Create Effect Statuses
 12. ~~Create Classes~~
-13. Create AI (Behaviour Tree and A\* for the Movement)
+13. Create AI (Behaviour Tree and A* for the Movement)
 14. Game Over / Win Conditions/
 15. User Interface
 16. Change Player/AI Class

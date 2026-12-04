@@ -252,11 +252,11 @@ Resets the behaviour tree.
 Returns control to the human player.
 
 ### Key implementation files: 
-- [behaviourTree.h] (https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/include/behaviourTree.h)
-- [behaviourTree.cpp] (https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/behaviourTree.cpp)
-- [aStarAlgorithm.h] (https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/include/aStarAlgorithm.h)
-- [aStarAlgorithm.cpp] (https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/aStarAlgorithm.cpp)
-- [game.cpp] (https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/game.cpp)
+- [behaviourTree.h](https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/include/behaviourTree.h)
+- [behaviourTree.cpp](https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/behaviourTree.cpp)
+- [aStarAlgorithm.h](https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/include/aStarAlgorithm.h)
+- [aStarAlgorithm.cpp](https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/aStarAlgorithm.cpp)
+- [game.cpp](https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/game.cpp)
 
 ## Roadmap
 - Consumables 

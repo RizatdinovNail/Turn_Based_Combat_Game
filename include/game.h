@@ -5,6 +5,8 @@
 #include "raylib.h"
 #include "players.cpp"
 #include "tile.h"
+#include <memory>
+#include "behaviourTree.h"
 
 struct TileInstance
 {
@@ -72,5 +74,9 @@ private:
     bool IsWithinBounds(float coord) const;
     bool TryGetCellIndex(Vector3 worldPos, size_t &outIdx) const;
     void ChoseGridCell(bool, bool);
-    void RunAITurn();
+    bool MoveAIAlongPath();
+
+    std::unique_ptr<Node> aiBehaviourTree;
+    Blackboard aiBlackboard;
+    std::unique_ptr<Node> BuildBehaviourTree();
 };

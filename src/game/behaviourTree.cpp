@@ -58,16 +58,30 @@ void Selector::reset()
         child->reset();
 }
 
-Status IsPlayerNear::tick(Blackboard &bb, float) {}
+Status IsPlayerNear::tick(Blackboard &bb, float) { return Status::Success; }
 
-Status MoveTowardPlayer::tick(Blackboard &bb, float dt) {}
+Status MoveTowardPlayer::tick(Blackboard &bb, float dt)
+{
+    return bb.moveTowardPlayer ? bb.moveTowardPlayer(dt)
+                               : Status::Failure;
+}
 
-Status IsLowHp::tick(Blackboard &bb, float) {}
+Status IsLowHp::tick(Blackboard &bb, float) { return Status::Success; }
 
-Status HasConsumable::tick(Blackboard &bb, float) {}
+Status HasConsumable::tick(Blackboard &bb, float) { return Status::Success; }
 
-Status InMeleeRange::tick(Blackboard &bb, float) {}
+Status InMeleeRange::tick(Blackboard &bb, float)
+{
+    return bb.inMeleeRange && bb.inMeleeRange()
+               ? Status::Success
+               : Status::Failure;
+}
 
-Status UseConsumable::tick(Blackboard &bb, float dt) {}
+Status UseConsumable::tick(Blackboard &bb, float dt) { return Status::Success; }
 
-Status JumpAction::tick(Blackboard &bb, float dt) {}
+Status JumpAction::tick(Blackboard &bb, float dt) { return Status::Success; }
+
+Status AttackAction::tick(Blackboard &bb, float dt)
+{
+    return bb.attackPlayer ? bb.attackPlayer() : Status::Failure;
+}

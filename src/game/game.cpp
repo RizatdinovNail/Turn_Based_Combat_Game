@@ -25,6 +25,46 @@ Game::Game(int gridSize, float gridSpacing)
 
     BuildGrid();
     InitPlayers();
+
+    aiBlackboard.inMeleeRange = [this]()
+    {
+        size_t aiIndex = 0;
+        size_t humanIndex = 0;
+
+        if (!TryGetCellIndex(aiPlayer.position, aiIndex) ||
+            !TryGetCellIndex(humanPlayer.position, humanIndex))
+            return false;
+
+        const int aiRow = static_cast<int>(aiIndex / grid_size);
+        const int aiCol = static_cast<int>(aiIndex % grid_size);
+        const int humanRow = static_cast<int>(humanIndex / grid_size);
+        const int humanCol = static_cast<int>(humanIndex % grid_size);
+
+        return std::abs(aiRow - humanRow) +
+                   std::abs(aiCol - humanCol) <=
+               1;
+    };
+
+    aiBlackboard.attackPlayer = [this]()
+    {
+        if (aiPlayer.action_points <= 0 ||
+            aiPlayer.player_class.attacks.empty())
+            return Status::Failure;
+
+        if (aiPlayer.AttackOponent(humanPlayer, 0))
+        {
+            return Status::Success;
+        }
+        return Status::Failure;
+    };
+
+    aiBlackboard.moveTowardPlayer = [this](float)
+    {
+        return MoveAIAlongPath()
+                   ? Status::Success
+                   : Status::Failure;
+    };
+    aiBehaviourTree = BuildBehaviourTree();
 }
 
 Game::~Game()
@@ -37,6 +77,20 @@ void Game::Run()
     HandleInput();
     DrawMap();
     ShowPlayers();
+
+    if (aiPlayer.getCurrentState() == &Play::getInstance())
+    {
+        const Status result = aiBehaviourTree->tick(aiBlackboard, GetFrameTime());
+
+        if (result != Status::Running)
+        {
+            aiBehaviourTree->reset();
+
+            aiPlayer.setState(Pass::getInstance());
+            aiPlayer.toggle();
+            humanPlayer.toggle();
+        }
+    }
 }
 
 std::vector<Tile> Game::GetAllTiles()
@@ -111,6 +165,9 @@ void Game::InitPlayers()
     humanPlayer = HumanPlayer();
     humanPlayer.DEFAULT_POSITION = Vector3{grid_spacing * 0.5f, 0.0f, max_bound};
     SetUpPlayer(humanPlayer);
+    if (!humanPlayer.player_class.attacks.empty())
+        humanPlayer.chosen_attack = humanPlayer.player_class.attacks.front();
+    printf("Player %d chosen attack: %s\n", humanPlayer.id, humanPlayer.chosen_attack.name.c_str());
     humanPlayer.setState(Play::getInstance());
 
     aiPlayer = AIPlayer();
@@ -178,7 +235,6 @@ void Game::HandleInput()
         humanPlayer.setState(Pass::getInstance());
         humanPlayer.toggle();
         aiPlayer.setState(Play::getInstance());
-        RunAITurn();
         break;
     case KEY_J:
         if (isJumping)
@@ -219,7 +275,7 @@ void Game::HandleInput()
             humanPlayer.speed -= chosingIndex;
         }
         if (isAttacking)
-            humanPlayer.AttackOponent(aiPlayer, humanPlayer.chosen_attack.id);
+            humanPlayer.AttackOponent(aiPlayer, 0);
         isJumping = false;
         isAttacking = false;
         chosingIndex = 0;
@@ -230,7 +286,7 @@ void Game::HandleInput()
     }
 }
 
-void Game::RunAITurn()
+bool Game::MoveAIAlongPath()
 {
     std::vector<std::vector<int>> navGrid(
         grid_size, std::vector<int>(grid_size));
@@ -311,11 +367,9 @@ void Game::RunAITurn()
                     aiPlayer.ReciveDamage(cell.damage);
             }
         }
+        return true;
     }
-
-    aiPlayer.setState(Pass::getInstance());
-    aiPlayer.toggle();
-    humanPlayer.toggle();
+    return false;
 }
 
 void Game::TryMoveHuman(float dx, float dz)
@@ -428,6 +482,20 @@ void Game::ChoseGridCell(bool vertical, bool positive)
     {
         hoveredCellIdx = static_cast<int>(cellIdx);
     }
+}
+
+std::unique_ptr<Node> Game::BuildBehaviourTree()
+{
+    std::vector<std::unique_ptr<Node>> attackSteps;
+    attackSteps.push_back(std::make_unique<InMeleeRange>());
+    attackSteps.push_back(std::make_unique<AttackAction>());
+
+    std::vector<std::unique_ptr<Node>> choices;
+    choices.push_back(
+        std::make_unique<Sequence>(std::move(attackSteps)));
+    choices.push_back(std::make_unique<MoveTowardPlayer>());
+
+    return std::make_unique<Selector>(std::move(choices));
 }
 
 void Game::Stop()

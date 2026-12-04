@@ -17,7 +17,7 @@ public:
     void MoveRight(float);
     void MoveLeft(float);
     void ReciveDamage(int);
-    void AttackOponent(Player &, int);
+    bool AttackOponent(Player &enemy, size_t attackIndex);
     void UseConsumable();
     void Heal(int);
     void Jump(Vector3);

@@ -3,6 +3,7 @@
 #include <raylib.h>
 #include <memory>
 #include <vector>
+#include <functional>
 
 enum class Status
 {
@@ -13,21 +14,12 @@ enum class Status
 
 struct Blackboard
 {
-    Vector2 selfPos{0.0f, 0.0f};
-    Vector2 targetPos{0.0f, 0.0f};
-    float moveSpeed = 140.0f;
-    float velocityY = 0.0f;
     bool isGrounded = true;
     float detectRadius = 5.0f;
 
-    // Combat & consumables
-    float hp = 50.0f;
-    float maxHp = 100.0f;
-    int healthPotions = 2;
-    float meleeRange = 40.0f;
-    float rangeAttackRadius = 260.0f;
-    float attackCooldown = 0.0f;
-    float actionTimer = 0.0f;
+    std::function<bool()> inMeleeRange;
+    std::function<Status(float)> moveTowardPlayer;
+    std::function<Status()> attackPlayer;
 };
 
 class Node
@@ -100,6 +92,12 @@ public:
 };
 
 class JumpAction : public Node
+{
+public:
+    Status tick(Blackboard &bb, float dt) override;
+};
+
+class AttackAction : public Node
 {
 public:
     Status tick(Blackboard &bb, float dt) override;

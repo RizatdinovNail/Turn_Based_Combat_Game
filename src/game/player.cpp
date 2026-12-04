@@ -56,25 +56,31 @@ void Player::Heal(int health)
     hp += health;
 }
 
-void Player::AttackOponent(Player &enemy, int attack_id)
+bool Player::AttackOponent(Player &enemy, size_t attackIndex)
 {
-    int dice_result = RollDice(20);
-    if (dice_result >= enemy.ac)
-    {
-        int damage = RollDice(player_class.attacks[attack_id].damage);
-        enemy.ReciveDamage(damage);
-    }
+    if (action_points <= 0 ||
+        attackIndex >= player_class.attacks.size())
+        return false;
+
+    const Attack &attack = player_class.attacks[attackIndex];
+    --action_points;
+
+    if (RollDice(20) >= enemy.ac)
+        enemy.ReciveDamage(RollDice(attack.damage));
+    printf("Player %d attacked Player %d with %s\n", id, enemy.id, attack.name.c_str());
+    return true;
 }
 
 void Player::UseConsumable() {}
 
 int Player::RollDice(int diceSize)
 {
-    int result;
+    if (diceSize <= 0)
+        throw std::invalid_argument("Dice size must be positive");
+
     static std::mt19937 rng{std::random_device{}()};
-    std::uniform_int_distribution<size_t> dist(0, diceSize - 1);
-    result = dist(rng);
-    return result;
+    std::uniform_int_distribution<int> dist(1, diceSize);
+    return dist(rng);
 }
 
 bool Player::EnoughMovement()

@@ -82,7 +82,7 @@ void Game::Run()
     {
         const Status result = aiBehaviourTree->tick(aiBlackboard, GetFrameTime());
 
-        if (result != Status::Running)
+        if (result == Status::Failure)
         {
             aiBehaviourTree->reset();
 

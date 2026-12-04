@@ -20,6 +20,7 @@ struct Blackboard
     std::function<bool()> inMeleeRange;
     std::function<Status(float)> moveTowardPlayer;
     std::function<Status()> attackPlayer;
+    std::function<bool()> isLowHp;
 };
 
 class Node

@@ -81,7 +81,26 @@ bool Player::AttackOponent(Player &enemy, size_t attackIndex)
     return true;
 }
 
-void Player::UseConsumable() {}
+bool Player::UseConsumable(int consumableId)
+{
+    auto item = inventory.find(consumableId);
+    if (item == inventory.end() || item->second <= 0)
+        return false;
+
+    switch (consumableId)
+    {
+    case 1:
+        Heal(10);
+        break;
+    default:
+        return false;
+    }
+
+    if (--item->second == 0)
+        inventory.erase(item);
+
+    return true;
+}
 
 int Player::RollDice(int diceSize)
 {

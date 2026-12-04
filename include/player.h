@@ -18,7 +18,7 @@ public:
     void MoveLeft(float);
     void ReciveDamage(int);
     bool AttackOponent(Player &enemy, size_t attackIndex);
-    void UseConsumable();
+    bool UseConsumable(int consumableId);
     void Heal(int);
     void Jump(Vector3);
 
@@ -38,7 +38,7 @@ public:
 
     PlayerClass player_class;
     Attack chosen_attack;
-    std::map<Consumable, int> inventory;
+    std::map<int, int> inventory;
 
     void setState(PlayerState &newState);
     void toggle();

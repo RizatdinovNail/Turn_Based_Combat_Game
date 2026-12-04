@@ -4,6 +4,7 @@ class Consumable
 {
 public:
     Consumable();
+    int id;
 
 private:
 };

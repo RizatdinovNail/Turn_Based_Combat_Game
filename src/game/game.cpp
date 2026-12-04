@@ -3,6 +3,7 @@
 #include "aStarAlgorithm.h"
 #include <array>
 #include "tiles.cpp"
+#include "consumables.cpp"
 #include <cmath>
 #include <iostream>
 #include <random>
@@ -26,6 +27,25 @@ Game::Game(int gridSize, float gridSpacing)
     BuildGrid();
     InitPlayers();
 
+    InitBlackboard();
+
+    aiBehaviourTree = BuildBehaviourTree();
+}
+
+Game::~Game()
+{
+    Stop();
+}
+
+void Game::InitBlackboard()
+{
+    aiBlackboard.isLowHp = [this]()
+    {
+        if (aiPlayer.hp <= aiPlayer.DEFAULT_HP / 3)
+            return aiPlayer.UseConsumable(1);
+
+        return false;
+    };
     aiBlackboard.inMeleeRange = [this]()
     {
         size_t aiIndex = 0;
@@ -64,13 +84,6 @@ Game::Game(int gridSize, float gridSpacing)
                    ? Status::Success
                    : Status::Failure;
     };
-
-    aiBehaviourTree = BuildBehaviourTree();
-}
-
-Game::~Game()
-{
-    Stop();
 }
 
 void Game::Run()

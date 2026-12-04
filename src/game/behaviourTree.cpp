@@ -58,15 +58,18 @@ void Selector::reset()
         child->reset();
 }
 
-Status IsPlayerFar::tick(Blackboard &bb, float) { return Status::Success; }
-
 Status MoveTowardPlayer::tick(Blackboard &bb, float dt)
 {
     return bb.moveTowardPlayer ? bb.moveTowardPlayer(dt)
                                : Status::Failure;
 }
 
-Status IsLowHp::tick(Blackboard &bb, float) { return Status::Success; }
+Status IsLowHp::tick(Blackboard &bb, float)
+{
+    return bb.isLowHp && bb.isLowHp()
+               ? Status::Success
+               : Status::Failure;
+}
 
 Status HasConsumable::tick(Blackboard &bb, float) { return Status::Success; }
 

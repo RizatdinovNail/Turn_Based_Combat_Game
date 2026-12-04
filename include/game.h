@@ -77,6 +77,7 @@ private:
     bool TryGetCellIndex(Vector3 worldPos, size_t &outIdx) const;
     void ChoseGridCell(bool, bool);
     bool MoveAIAlongPath();
+    void InitBlackboard();
 
     std::unique_ptr<Node> aiBehaviourTree;
     Blackboard aiBlackboard;

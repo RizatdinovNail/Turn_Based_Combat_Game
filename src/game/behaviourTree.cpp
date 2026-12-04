@@ -58,7 +58,7 @@ void Selector::reset()
         child->reset();
 }
 
-Status IsPlayerNear::tick(Blackboard &bb, float) { return Status::Success; }
+Status IsPlayerFar::tick(Blackboard &bb, float) { return Status::Success; }
 
 Status MoveTowardPlayer::tick(Blackboard &bb, float dt)
 {

@@ -36,6 +36,8 @@ public:
     Game &operator=(const Game &) = delete;
 
     void Run();
+    void DrawUI();
+
     void Stop();
 
 private:

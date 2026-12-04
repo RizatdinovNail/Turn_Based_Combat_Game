@@ -64,6 +64,7 @@ Game::Game(int gridSize, float gridSpacing)
                    ? Status::Success
                    : Status::Failure;
     };
+
     aiBehaviourTree = BuildBehaviourTree();
 }
 
@@ -77,6 +78,7 @@ void Game::Run()
     HandleInput();
     DrawMap();
     ShowPlayers();
+    DrawUI();
 
     if (aiPlayer.getCurrentState() == &Play::getInstance())
     {
@@ -167,7 +169,6 @@ void Game::InitPlayers()
     SetUpPlayer(humanPlayer);
     if (!humanPlayer.player_class.attacks.empty())
         humanPlayer.chosen_attack = humanPlayer.player_class.attacks.front();
-    printf("Player %d chosen attack: %s\n", humanPlayer.id, humanPlayer.chosen_attack.name.c_str());
     humanPlayer.setState(Play::getInstance());
 
     aiPlayer = AIPlayer();
@@ -307,7 +308,7 @@ bool Game::MoveAIAlongPath()
     size_t humanIndex = 0;
 
     if (TryGetCellIndex(aiPlayer.position, aiIndex) &&
-        TryGetCellIndex(humanPlayer.position, humanIndex))
+        TryGetCellIndex(humanPlayer.position, humanIndex) && aiPlayer.speed >= 5)
     {
         const int aiRow = static_cast<int>(aiIndex / static_cast<size_t>(grid_size));
         const int aiCol = static_cast<int>(aiIndex % static_cast<size_t>(grid_size));
@@ -342,7 +343,10 @@ bool Game::MoveAIAlongPath()
                 bestPath = path;
             }
         }
-
+        if (bestPath.size() < 2)
+        {
+            return false;
+        }
         for (size_t step = 1;
              step < bestPath.size() && aiPlayer.speed >= 5;
              ++step)
@@ -496,6 +500,24 @@ std::unique_ptr<Node> Game::BuildBehaviourTree()
     choices.push_back(std::make_unique<MoveTowardPlayer>());
 
     return std::make_unique<Selector>(std::move(choices));
+}
+
+void Game::DrawUI()
+{
+    const int screenWidth = GetScreenWidth();
+    const int screenHeight = GetScreenHeight();
+
+    const std::string humanInfo = "Human Player - HP: " + std::to_string(humanPlayer.hp) +
+                                  ", AC: " + std::to_string(humanPlayer.ac) +
+                                  ", Speed: " + std::to_string(humanPlayer.speed) +
+                                  ", Action Points: " + std::to_string(humanPlayer.action_points) + ", Player Class: " + humanPlayer.player_class.name;
+    DrawText(humanInfo.c_str(), 10, 10, 20, WHITE);
+
+    const std::string aiInfo = "AI Player - HP: " + std::to_string(aiPlayer.hp) +
+                               ", AC: " + std::to_string(aiPlayer.ac) +
+                               ", Speed: " + std::to_string(aiPlayer.speed) +
+                               ", Action Points: " + std::to_string(aiPlayer.action_points) + ", Player Class: " + aiPlayer.player_class.name;
+    DrawText(aiInfo.c_str(), 10, 40, 20, WHITE);
 }
 
 void Game::Stop()

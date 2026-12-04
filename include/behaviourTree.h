@@ -55,7 +55,7 @@ private:
     size_t currentIndex_ = 0;
 };
 
-class IsPlayerNear : public Node
+class IsPlayerFar : public Node
 {
 public:
     Status tick(Blackboard &bb, float dt) override;

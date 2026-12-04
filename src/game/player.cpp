@@ -49,6 +49,10 @@ void Player::Jump(Vector3 position)
 void Player::ReciveDamage(int damage)
 {
     hp -= damage;
+    if (hp <= 0)
+    {
+        printf("Player %d has been defeated!\n", id);
+    }
 }
 
 void Player::Heal(int health)
@@ -65,9 +69,15 @@ bool Player::AttackOponent(Player &enemy, size_t attackIndex)
     const Attack &attack = player_class.attacks[attackIndex];
     --action_points;
 
-    if (RollDice(20) >= enemy.ac)
-        enemy.ReciveDamage(RollDice(attack.damage));
-    printf("Player %d attacked Player %d with %s\n", id, enemy.id, attack.name.c_str());
+    const int roll = RollDice(20);
+    const bool hit = roll >= enemy.ac;
+    const int damage = hit ? RollDice(attack.damage) : 0;
+
+    if (hit)
+        enemy.ReciveDamage(damage);
+
+    printf("Attack roll: %d/20, damage: %d/%d, %s\n",
+           roll, damage, attack.damage, hit ? "hit" : "miss");
     return true;
 }
 

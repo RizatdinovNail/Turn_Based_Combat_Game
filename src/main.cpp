@@ -32,6 +32,7 @@ int main()
         game.Run();
 
         EndMode3D();
+        game.DrawUI();
         EndDrawing();
     }
 

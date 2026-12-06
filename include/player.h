@@ -3,10 +3,17 @@
 #include "playerClass.h"
 #include "consumable.h"
 #include <map>
+#include <memory>
 #include "playerState.h"
 #include "attack.h"
 
 class PlayerState;
+
+struct ConsumableStack
+{
+    std::shared_ptr<Consumable> consumable;
+    int quantity;
+};
 
 class Player
 {
@@ -18,7 +25,7 @@ public:
     void MoveLeft(float);
     void ReciveDamage(int);
     bool AttackOponent(Player &enemy, size_t attackIndex);
-    bool UseConsumable(int consumableId);
+    bool UseConsumable(int);
     void Heal(int);
     void Jump(Vector3);
 
@@ -38,7 +45,7 @@ public:
 
     PlayerClass player_class;
     Attack chosen_attack;
-    std::map<int, int> inventory;
+    std::map<int, ConsumableStack> inventory;
 
     void setState(PlayerState &newState);
     void toggle();

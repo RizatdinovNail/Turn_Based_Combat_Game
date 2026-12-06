@@ -1,9 +1,9 @@
 #include "game.h"
 #include "concretePlayerStates.h"
 #include "aStarAlgorithm.h"
+#include "consumables.h"
 #include <array>
 #include "tiles.cpp"
-#include "consumables.cpp"
 #include <cmath>
 #include <iostream>
 #include <random>
@@ -41,7 +41,7 @@ void Game::InitBlackboard()
 {
     aiBlackboard.isLowHp = [this]()
     {
-        if (aiPlayer.hp <= aiPlayer.DEFAULT_HP / 3)
+        if (aiPlayer.hp <= aiPlayer.DEFAULT_HP / 2)
             return aiPlayer.UseConsumable(1);
 
         return false;
@@ -196,7 +196,8 @@ void Game::SetUpPlayer(Player &player)
     player.ac = player.DEFAULT_AC;
     player.speed = player.DEFAULT_SPEED;
     player.action_points = player.player_class.DEFAULT_ACTION_POINTS;
-
+    auto potion = std::make_shared<HealthPotion>();
+    player.inventory.emplace(potion->id, ConsumableStack{potion, 2});
     for (int i = 0; i < player.model.materialCount; ++i)
     {
         SetMaterialTexture(&player.model.materials[i], MATERIAL_MAP_DIFFUSE, player_texture);
@@ -295,6 +296,12 @@ void Game::HandleInput()
         chosingIndex = 0;
         chosenStep = 0;
         hoveredCellIdx = -1;
+        break;
+    case KEY_ONE:
+        isJumping = false;
+        isAttacking = false;
+        humanPlayer.UseConsumable(1);
+        break;
     default:
         break;
     }
@@ -508,6 +515,7 @@ std::unique_ptr<Node> Game::BuildBehaviourTree()
     attackSteps.push_back(std::make_unique<AttackAction>());
 
     std::vector<std::unique_ptr<Node>> choices;
+    choices.push_back(std::make_unique<IsLowHp>());
     choices.push_back(
         std::make_unique<Sequence>(std::move(attackSteps)));
     choices.push_back(std::make_unique<MoveTowardPlayer>());

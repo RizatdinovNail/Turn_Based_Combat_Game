@@ -57,7 +57,10 @@ void Player::ReciveDamage(int damage)
 
 void Player::Heal(int health)
 {
+    printf("Player %d healed by %d hp\n", id, health);
     hp += health;
+    if (hp > DEFAULT_HP)
+        hp = DEFAULT_HP;
 }
 
 bool Player::AttackOponent(Player &enemy, size_t attackIndex)
@@ -71,10 +74,16 @@ bool Player::AttackOponent(Player &enemy, size_t attackIndex)
 
     const int roll = RollDice(20);
     const bool hit = roll >= enemy.ac;
-    const int damage = hit ? RollDice(attack.damage) : 0;
+    int damage = hit ? RollDice(attack.damage) : 0;
 
     if (hit)
+    {
+        if (roll == 20)
+        {
+            damage *= 2;
+        }
         enemy.ReciveDamage(damage);
+    }
 
     printf("Attack roll: %d/20, damage: %d/%d, %s\n",
            roll, damage, attack.damage, hit ? "hit" : "miss");
@@ -84,19 +93,14 @@ bool Player::AttackOponent(Player &enemy, size_t attackIndex)
 bool Player::UseConsumable(int consumableId)
 {
     auto item = inventory.find(consumableId);
-    if (item == inventory.end() || item->second <= 0)
+    if (item == inventory.end() || item->second.quantity <= 0 ||
+        !item->second.consumable)
         return false;
 
-    switch (consumableId)
-    {
-    case 1:
-        Heal(10);
-        break;
-    default:
+    if (!item->second.consumable->Use(*this))
         return false;
-    }
 
-    if (--item->second == 0)
+    if (--item->second.quantity == 0)
         inventory.erase(item);
 
     return true;

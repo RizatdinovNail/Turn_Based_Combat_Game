@@ -1,10 +1,12 @@
 #pragma once
 
+class Player;
+
 class Consumable
 {
 public:
-    Consumable();
-    int id;
+    virtual ~Consumable() = default;
+    virtual bool Use(Player &player) const = 0;
 
-private:
+    int id;
 };

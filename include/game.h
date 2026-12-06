@@ -1,5 +1,4 @@
 #pragma once
-
 #include <vector>
 #include <cstddef>
 #include "raylib.h"
@@ -31,7 +30,6 @@ public:
     Game(int gridSize, float gridSpacing);
     ~Game();
 
-    // Prevent accidental shallow copies that would double-free Raylib GPU resources
     Game(const Game &) = delete;
     Game &operator=(const Game &) = delete;
 

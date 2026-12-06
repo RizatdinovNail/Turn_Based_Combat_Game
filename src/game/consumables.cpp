@@ -1,10 +1,13 @@
-#include "consumable.h"
+#include "consumables.h"
+#include "player.h"
 
-class HealthPotion : public Consumable
+HealthPotion::HealthPotion()
 {
-public:
-    HealthPotion()
-    {
-        id = 1;
-    }
-};
+    id = 1;
+}
+
+bool HealthPotion::Use(Player &player) const
+{
+    player.Heal(10);
+    return true;
+}

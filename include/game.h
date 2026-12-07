@@ -77,6 +77,7 @@ private:
     bool TryGetCellIndex(Vector3 worldPos, size_t &outIdx) const;
     void ChoseGridCell(bool, bool);
     bool MoveAIAlongPath();
+    bool MoveAIAwayFromPlayer();
     void InitBlackboard();
     bool shouldExit = false;
     void ResetGame();

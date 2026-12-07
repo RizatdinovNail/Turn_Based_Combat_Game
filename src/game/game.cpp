@@ -79,7 +79,7 @@ void Game::InitBlackboard()
         for (size_t i = 0; i < attacks.size(); ++i)
         {
             const Attack &attack = attacks[i];
-            if (attack.type == Attack::MELEE && distance <= attack.range)
+            if (attack.type == Attack::MELEE && distance <= 1 && distance <= attack.range)
             {
                 printf("Player used melee attack\n");
                 return aiPlayer.AttackOponent(humanPlayer, i)
@@ -91,7 +91,8 @@ void Game::InitBlackboard()
         for (size_t i = 0; i < attacks.size(); ++i)
         {
             const Attack &attack = attacks[i];
-            if (attack.type != Attack::MELEE && distance <= attack.range)
+            const int minDistance = (attack.range + 1) / 2;
+            if (attack.type != Attack::MELEE && distance >= minDistance && distance <= attack.range)
             {
                 printf("Player used ranged attack\n");
                 return aiPlayer.AttackOponent(humanPlayer, i)
@@ -102,8 +103,39 @@ void Game::InitBlackboard()
 
         return Status::Failure;
     };
-    aiBlackboard.moveTowardPlayer = [this](float)
+    aiBlackboard.moveTowardPlayer = [this, distanceToHuman](float)
     {
+        bool hasMeleeAttack = false;
+        int maxRangedRange = 0;
+
+        for (const Attack &attack : aiPlayer.player_class.attacks)
+        {
+            if (attack.type == Attack::MELEE)
+                hasMeleeAttack = true;
+            else if (attack.range > maxRangedRange)
+                maxRangedRange = attack.range;
+        }
+
+        const int distance = distanceToHuman();
+        if (distance < 0)
+            return Status::Failure;
+
+        int minRangedDistance = (maxRangedRange + 1) / 2;
+        if (minRangedDistance < 2)
+            minRangedDistance = 2;
+
+        if (!hasMeleeAttack)
+        {
+            if (distance < minRangedDistance || distance > maxRangedRange)
+            {
+                return MoveAIAwayFromPlayer()
+                           ? Status::Success
+                           : Status::Failure;
+            }
+
+            return Status::Failure;
+        }
+
         return MoveAIAlongPath()
                    ? Status::Success
                    : Status::Failure;
@@ -426,6 +458,118 @@ bool Game::MoveAIAlongPath()
         return true;
     }
     return false;
+}
+
+bool Game::MoveAIAwayFromPlayer()
+{
+    if (grid_size <= 0 || aiPlayer.speed < 5)
+        return false;
+
+    int maxRangedRange = 0;
+    for (const Attack &attack : aiPlayer.player_class.attacks)
+    {
+        if (attack.type != Attack::MELEE &&
+            attack.range > maxRangedRange)
+        {
+            maxRangedRange = attack.range;
+        }
+    }
+
+    const int retreatDistance = maxRangedRange < 3 ? maxRangedRange : 3;
+    if (retreatDistance < 2)
+        return false;
+
+    std::vector<std::vector<int>> navGrid(
+        grid_size, std::vector<int>(grid_size));
+
+    for (int row = 0; row < grid_size; ++row)
+    {
+        for (int col = 0; col < grid_size; ++col)
+        {
+            const size_t index =
+                static_cast<size_t>(row) * static_cast<size_t>(grid_size) +
+                static_cast<size_t>(col);
+            const TileInstance &cell = gridCells[index];
+            navGrid[row][col] = tilePrototypes[cell.protoIdx].id;
+        }
+    }
+
+    size_t aiIndex = 0;
+    size_t humanIndex = 0;
+    if (!TryGetCellIndex(aiPlayer.position, aiIndex) ||
+        !TryGetCellIndex(humanPlayer.position, humanIndex))
+        return false;
+
+    const int aiRow = static_cast<int>(aiIndex / static_cast<size_t>(grid_size));
+    const int aiCol = static_cast<int>(aiIndex % static_cast<size_t>(grid_size));
+    const int humanRow =
+        static_cast<int>(humanIndex / static_cast<size_t>(grid_size));
+    const int humanCol =
+        static_cast<int>(humanIndex % static_cast<size_t>(grid_size));
+
+    if (aiRow == humanRow && aiCol == humanCol)
+        return false;
+
+    navGrid[aiRow][aiCol] = 1;
+    navGrid[humanRow][humanCol] = 5;
+
+    const aStarAlgorithm pathfinder(grid_size, grid_size);
+    std::vector<aStarAlgorithm::Position> bestPath;
+    int minRangedDistance = (maxRangedRange + 1) / 2;
+    if (minRangedDistance < 2)
+        minRangedDistance = 2;
+    for (int row = 0; row < grid_size; ++row)
+    {
+        for (int col = 0; col < grid_size; ++col)
+        {
+            const int distance =
+                std::abs(row - humanRow) + std::abs(col - humanCol);
+
+            if (distance < minRangedDistance ||
+                distance > maxRangedRange ||
+                navGrid[row][col] == 5)
+                continue;
+
+            const auto path = pathfinder.aStarSearch(
+                navGrid, {aiRow, aiCol}, {row, col});
+
+            if (!path.empty() &&
+                (bestPath.empty() || path.size() < bestPath.size()))
+            {
+                bestPath = path;
+            }
+        }
+    }
+
+    if (bestPath.size() < 2)
+        return false;
+
+    for (size_t step = 1;
+         step < bestPath.size() && aiPlayer.speed >= 5;
+         ++step)
+    {
+        const auto [previousRow, previousCol] = bestPath[step - 1];
+        const auto [nextRow, nextCol] = bestPath[step];
+
+        if (nextRow > previousRow)
+            aiPlayer.MoveRight(grid_spacing);
+        else if (nextRow < previousRow)
+            aiPlayer.MoveLeft(grid_spacing);
+        else if (nextCol > previousCol)
+            aiPlayer.MoveDown(grid_spacing);
+        else if (nextCol < previousCol)
+            aiPlayer.MoveUp(grid_spacing);
+
+        size_t cellIndex = 0;
+        if (TryGetCellIndex(aiPlayer.position, cellIndex))
+        {
+            const TileInstance &cell = gridCells[cellIndex];
+            if (cell.damage > 0)
+                aiPlayer.ReciveDamage(cell.damage);
+        }
+    }
+
+    return true;
 }
 
 void Game::TryMoveHuman(float dx, float dz)

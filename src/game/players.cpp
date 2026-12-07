@@ -17,7 +17,7 @@ public:
         ac = DEFAULT_AC;
         speed = DEFAULT_SPEED;
         position = DEFAULT_POSITION;
-        player_class = Barbarian();
+        player_class = Wizard();
     };
 };
 

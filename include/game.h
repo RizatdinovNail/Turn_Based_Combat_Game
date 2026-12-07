@@ -54,6 +54,9 @@ private:
     Texture2D texture{};
     Texture2D player_texture{};
     bool isGameFinished = false;
+    bool isClassSelection = true;
+    int humanClassChoice = 0;
+    int aiClassChoice = 1;
 
     std::vector<Tile> tilePrototypes;
     std::vector<TileInstance> gridCells;

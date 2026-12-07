@@ -258,16 +258,6 @@ Returns control to the human player.
 - [aStarAlgorithm.cpp](https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/aStarAlgorithm.cpp)
 - [game.cpp](https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/game.cpp)
 
-## Roadmap
-- Spells
-- Additional attack types
-- Expanded AI behaviour
-- Win and defeat conditions 
-- Complete UI
-- Player and AI inventories 
-- Dynamic tile editing 
-- Sound effect and music
-
 ## License 
 This project is licensed under the MIT License.
 

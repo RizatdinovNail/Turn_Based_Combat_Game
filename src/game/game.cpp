@@ -7,6 +7,7 @@
 #include <cmath>
 #include <iostream>
 #include <random>
+#include <stdexcept>
 
 Game::Game(int gridSize, float gridSpacing)
     : grid_size(gridSize),
@@ -144,25 +145,24 @@ void Game::InitBlackboard()
 
 void Game::Run()
 {
-    if (!isGameFinished)
-    {
-        HandleInput();
-    }
+
     DrawMap();
     ShowPlayers();
-    DrawUI();
-
-    if (aiPlayer.getCurrentState() == &Play::getInstance())
+    if (!isGameFinished && !isClassSelection)
     {
-        const Status result = aiBehaviourTree->tick(aiBlackboard, GetFrameTime());
-
-        if (result == Status::Failure)
+        HandleInput();
+        if (aiPlayer.getCurrentState() == &Play::getInstance())
         {
-            aiBehaviourTree->reset();
+            const Status result = aiBehaviourTree->tick(aiBlackboard, GetFrameTime());
 
-            aiPlayer.setState(Pass::getInstance());
-            aiPlayer.toggle();
-            humanPlayer.toggle();
+            if (result == Status::Failure)
+            {
+                aiBehaviourTree->reset();
+
+                aiPlayer.setState(Pass::getInstance());
+                aiPlayer.toggle();
+                humanPlayer.toggle();
+            }
         }
     }
 
@@ -702,6 +702,97 @@ void Game::DrawUI()
     const float panelWidth = (screenWidth - margin * 2.0f - gap) / 2.0f;
     const float panelHeight = 134.0f;
     const Color panelColor{34, 40, 52, 245};
+    if (isClassSelection)
+    {
+        const int screenWidth = GetScreenWidth();
+        const int screenHeight = GetScreenHeight();
+        const char *classNames[] = {"Barbarian", "Fighter", "Wizard", "Paladin"};
+
+        DrawRectangle(0, 0, screenWidth, screenHeight, Color{20, 24, 32, 245});
+        DrawText("Choose Classes", screenWidth / 2 - 150, 100, 36, RAYWHITE);
+
+        auto button = [](Rectangle bounds, const char *text)
+        {
+            const bool hovered =
+                CheckCollisionPointRec(GetMousePosition(), bounds);
+
+            DrawRectangleRounded(
+                bounds, 0.18f, 8,
+                hovered ? Color{82, 145, 220, 255}
+                        : Color{60, 105, 170, 255});
+
+            const int textWidth = MeasureText(text, 20);
+            DrawText(text,
+                     static_cast<int>(bounds.x + (bounds.width - textWidth) / 2),
+                     static_cast<int>(bounds.y + 14),
+                     20, RAYWHITE);
+
+            return hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        };
+
+        auto drawPicker = [&](int y, const char *label, int &selection)
+        {
+            DrawText(label, screenWidth / 2 - 180, y + 10, 22, RAYWHITE);
+
+            const Rectangle previous{screenWidth / 2 - 40.0f,
+                                     static_cast<float>(y), 50.0f, 50.0f};
+            const Rectangle next{screenWidth / 2 + 150.0f,
+                                 static_cast<float>(y), 50.0f, 50.0f};
+
+            if (button(previous, "<"))
+                selection = (selection + 3) % 4;
+
+            if (button(next, ">"))
+                selection = (selection + 1) % 4;
+
+            DrawText(classNames[selection], screenWidth / 2 + 25, y + 14,
+                     20, RAYWHITE);
+        };
+
+        drawPicker(230, "Player", humanClassChoice);
+        drawPicker(320, "AI", aiClassChoice);
+
+        const Rectangle start{screenWidth / 2.0f - 90.0f,
+                              screenHeight - 170.0f, 180.0f, 55.0f};
+
+        if (button(start, "Start Battle"))
+        {
+            auto makeClass = [](int choice) -> PlayerClass
+            {
+                switch (choice)
+                {
+                case 0:
+                    return Barbarian();
+                case 1:
+                    return Fighter();
+                case 2:
+                    return Wizard();
+                case 3:
+                    return Paladin();
+                default:
+                    throw std::logic_error("Invalid class selection");
+                }
+            };
+
+            humanPlayer.player_class = makeClass(humanClassChoice);
+            aiPlayer.player_class = makeClass(aiClassChoice);
+
+            humanPlayer.inventory.clear();
+            aiPlayer.inventory.clear();
+            SetUpPlayer(humanPlayer);
+            SetUpPlayer(aiPlayer);
+
+            if (!humanPlayer.player_class.attacks.empty())
+                humanPlayer.chosen_attack = humanPlayer.player_class.attacks.front();
+
+            humanPlayer.setState(Play::getInstance());
+            aiPlayer.setState(Wait::getInstance());
+            aiBehaviourTree->reset();
+            isClassSelection = false;
+        }
+
+        return;
+    }
 
     auto drawPlayerCard = [&](float x, const char *title,
                               const Player &player, Color accent)

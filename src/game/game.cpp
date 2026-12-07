@@ -365,7 +365,19 @@ void Game::HandleInput()
             humanPlayer.speed -= chosingIndex;
         }
         if (isAttacking)
-            humanPlayer.AttackOponent(aiPlayer, selectedAttackIndex);
+        {
+            size_t aiCellIndex = 0;
+            const bool validTarget =
+                hoveredCellIdx >= 0 &&
+                static_cast<size_t>(hoveredCellIdx) < gridCells.size() &&
+                TryGetCellIndex(aiPlayer.position, aiCellIndex) &&
+                aiCellIndex == static_cast<size_t>(hoveredCellIdx);
+
+            if (validTarget)
+                humanPlayer.AttackOponent(aiPlayer, selectedAttackIndex);
+            else
+                std::cout << "There is no enemy in the selected cell.\n";
+        }
         isJumping = false;
         isAttacking = false;
         chosingIndex = 0;

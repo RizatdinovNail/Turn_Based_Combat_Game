@@ -37,7 +37,7 @@ A 3D turn-based combat prototype built with C++20 and raylib.
 
 - 10x10 procedurally generated 3D combat grid
 - Multiple floor and obstacle tile types
-- Hazardous spike tiles that deal damage
+- Spike tiles that deal damage
 - Turn-based human and AI gameplay
 - Action points, movement, AC, and health
 - Melee and ranged attacks
@@ -71,6 +71,7 @@ The game alternates between the human player and the AI-controlled player.
 - Press `Q` to choose an attack target.
 - Press `Enter` to execute the selected action.
 - Press `Space` to pass the turn to the AI.
+- Press `TAB` to cycle betwee Range or Melee attacks
 - The AI evaluates targets using its behaviour tree and moves toward the player using A* pathfinding.
 
 ## Tech Stack
@@ -163,8 +164,6 @@ The project currently includes:
 - Fighter 
 - Wizard
 - Paladin 
-
-The implemented Barbarian and Fighter classes have melee or ranged attacks. Class and inventory systems are still being expanded.
 
 ### AI Implementation
 The AI system separates decision-making from world interaction:

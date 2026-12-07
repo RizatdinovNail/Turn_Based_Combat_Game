@@ -17,7 +17,6 @@ struct Blackboard
     bool isGrounded = true;
     float detectRadius = 5.0f;
 
-    std::function<bool()> inMeleeRange;
     std::function<Status(float)> moveTowardPlayer;
     std::function<Status()> attackPlayer;
     std::function<bool()> isLowHp;
@@ -56,12 +55,6 @@ private:
     size_t currentIndex_ = 0;
 };
 
-class IsPlayerFar : public Node
-{
-public:
-    Status tick(Blackboard &bb, float dt) override;
-};
-
 class MoveTowardPlayer : public Node
 {
 public:
@@ -74,25 +67,7 @@ public:
     Status tick(Blackboard &bb, float) override;
 };
 
-class HasConsumable : public Node
-{
-public:
-    Status tick(Blackboard &bb, float) override;
-};
-
-class InMeleeRange : public Node
-{
-public:
-    Status tick(Blackboard &bb, float) override;
-};
-
 class UseConsumable : public Node
-{
-public:
-    Status tick(Blackboard &bb, float dt) override;
-};
-
-class JumpAction : public Node
 {
 public:
     Status tick(Blackboard &bb, float dt) override;

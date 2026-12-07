@@ -25,3 +25,16 @@ public:
         range = 5;
     }
 };
+
+class Fireball : public Attack
+{
+public:
+    Fireball()
+    {
+        id = 3;
+        name = "Fireball";
+        type = SPELL;
+        damage = 6;
+        range = 8;
+    }
+};

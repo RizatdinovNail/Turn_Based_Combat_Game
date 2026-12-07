@@ -21,7 +21,7 @@ int main()
 
     Game game = Game(GRID_SIZE, GRID_SPACING);
 
-    while (!WindowShouldClose())
+    while (!WindowShouldClose() && !game.ShouldExit())
     {
         BeginDrawing();
         ClearBackground(Color{24, 28, 36, 255});

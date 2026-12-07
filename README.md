@@ -259,10 +259,8 @@ Returns control to the human player.
 - [game.cpp](https://github.com/RizatdinovNail/Turn_Based_Combat_Game/blob/main/src/game/game.cpp)
 
 ## Roadmap
-- Consumables 
 - Spells
 - Additional attack types
-- Status effects
 - Expanded AI behaviour
 - Win and defeat conditions 
 - Complete UI

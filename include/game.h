@@ -35,6 +35,7 @@ public:
 
     void Run();
     void DrawUI();
+    bool ShouldExit() const { return shouldExit; }
 
     void Stop();
 
@@ -52,6 +53,7 @@ private:
     AimDir lastAimDir = AimDir::None;
     Texture2D texture{};
     Texture2D player_texture{};
+    bool isGameFinished = false;
 
     std::vector<Tile> tilePrototypes;
     std::vector<TileInstance> gridCells;
@@ -76,7 +78,8 @@ private:
     void ChoseGridCell(bool, bool);
     bool MoveAIAlongPath();
     void InitBlackboard();
-
+    bool shouldExit = false;
+    void ResetGame();
     std::unique_ptr<Node> aiBehaviourTree;
     Blackboard aiBlackboard;
     std::unique_ptr<Node> BuildBehaviourTree();

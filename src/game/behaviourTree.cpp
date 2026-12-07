@@ -71,18 +71,7 @@ Status IsLowHp::tick(Blackboard &bb, float)
                : Status::Failure;
 }
 
-Status HasConsumable::tick(Blackboard &bb, float) { return Status::Success; }
-
-Status InMeleeRange::tick(Blackboard &bb, float)
-{
-    return bb.inMeleeRange && bb.inMeleeRange()
-               ? Status::Success
-               : Status::Failure;
-}
-
 Status UseConsumable::tick(Blackboard &bb, float dt) { return Status::Success; }
-
-Status JumpAction::tick(Blackboard &bb, float dt) { return Status::Success; }
 
 Status AttackAction::tick(Blackboard &bb, float dt)
 {

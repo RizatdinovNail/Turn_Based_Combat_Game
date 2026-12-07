@@ -30,7 +30,7 @@ public:
     {
         DEFAULT_ACTION_POINTS = 1;
         name = "Wizard";
-        attacks = {};
+        attacks = {Fireball()};
     }
 };
 
@@ -41,6 +41,6 @@ public:
     {
         DEFAULT_ACTION_POINTS = 1;
         name = "Paladin";
-        attacks = {MeleeAttack()};
+        attacks = {MeleeAttack(), Fireball()};
     }
 };

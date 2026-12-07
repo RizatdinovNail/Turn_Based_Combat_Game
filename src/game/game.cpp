@@ -46,38 +46,62 @@ void Game::InitBlackboard()
 
         return false;
     };
-    aiBlackboard.inMeleeRange = [this]()
+
+    auto distanceToHuman = [this]() -> int
     {
         size_t aiIndex = 0;
         size_t humanIndex = 0;
 
         if (!TryGetCellIndex(aiPlayer.position, aiIndex) ||
             !TryGetCellIndex(humanPlayer.position, humanIndex))
-            return false;
+            return -1;
 
         const int aiRow = static_cast<int>(aiIndex / grid_size);
         const int aiCol = static_cast<int>(aiIndex % grid_size);
         const int humanRow = static_cast<int>(humanIndex / grid_size);
         const int humanCol = static_cast<int>(humanIndex % grid_size);
 
-        return std::abs(aiRow - humanRow) +
-                   std::abs(aiCol - humanCol) <=
-               1;
+        return std::abs(aiRow - humanRow) + std::abs(aiCol - humanCol);
     };
 
-    aiBlackboard.attackPlayer = [this]()
+    aiBlackboard.attackPlayer = [this, distanceToHuman]()
     {
         if (aiPlayer.action_points <= 0 ||
             aiPlayer.player_class.attacks.empty())
             return Status::Failure;
 
-        if (aiPlayer.AttackOponent(humanPlayer, 0))
+        const int distance = distanceToHuman();
+        if (distance < 0)
+            return Status::Failure;
+
+        const auto &attacks = aiPlayer.player_class.attacks;
+
+        for (size_t i = 0; i < attacks.size(); ++i)
         {
-            return Status::Success;
+            const Attack &attack = attacks[i];
+            if (attack.type == Attack::MELEE && distance <= attack.range)
+            {
+                printf("Player used melee attack\n");
+                return aiPlayer.AttackOponent(humanPlayer, i)
+                           ? Status::Success
+                           : Status::Failure;
+            }
         }
+
+        for (size_t i = 0; i < attacks.size(); ++i)
+        {
+            const Attack &attack = attacks[i];
+            if (attack.type != Attack::MELEE && distance <= attack.range)
+            {
+                printf("Player used ranged attack\n");
+                return aiPlayer.AttackOponent(humanPlayer, i)
+                           ? Status::Success
+                           : Status::Failure;
+            }
+        }
+
         return Status::Failure;
     };
-
     aiBlackboard.moveTowardPlayer = [this](float)
     {
         return MoveAIAlongPath()
@@ -88,7 +112,10 @@ void Game::InitBlackboard()
 
 void Game::Run()
 {
-    HandleInput();
+    if (!isGameFinished)
+    {
+        HandleInput();
+    }
     DrawMap();
     ShowPlayers();
     DrawUI();
@@ -105,6 +132,11 @@ void Game::Run()
             aiPlayer.toggle();
             humanPlayer.toggle();
         }
+    }
+
+    if (humanPlayer.hp <= 0 || aiPlayer.hp <= 0)
+    {
+        isGameFinished = true;
     }
 }
 
@@ -510,14 +542,9 @@ void Game::ChoseGridCell(bool vertical, bool positive)
 
 std::unique_ptr<Node> Game::BuildBehaviourTree()
 {
-    std::vector<std::unique_ptr<Node>> attackSteps;
-    attackSteps.push_back(std::make_unique<InMeleeRange>());
-    attackSteps.push_back(std::make_unique<AttackAction>());
-
     std::vector<std::unique_ptr<Node>> choices;
     choices.push_back(std::make_unique<IsLowHp>());
-    choices.push_back(
-        std::make_unique<Sequence>(std::move(attackSteps)));
+    choices.push_back(std::make_unique<AttackAction>());
     choices.push_back(std::make_unique<MoveTowardPlayer>());
 
     return std::make_unique<Selector>(std::move(choices));
@@ -526,19 +553,126 @@ std::unique_ptr<Node> Game::BuildBehaviourTree()
 void Game::DrawUI()
 {
     const int screenWidth = GetScreenWidth();
-    const int screenHeight = GetScreenHeight();
+    const float margin = 24.0f;
+    const float gap = 16.0f;
+    const float panelWidth = (screenWidth - margin * 2.0f - gap) / 2.0f;
+    const float panelHeight = 134.0f;
+    const Color panelColor{34, 40, 52, 245};
 
-    const std::string humanInfo = "Human Player - HP: " + std::to_string(humanPlayer.hp) +
-                                  ", AC: " + std::to_string(humanPlayer.ac) +
-                                  ", Speed: " + std::to_string(humanPlayer.speed) +
-                                  ", Action Points: " + std::to_string(humanPlayer.action_points) + ", Player Class: " + humanPlayer.player_class.name;
-    DrawText(humanInfo.c_str(), 10, 10, 20, WHITE);
+    auto drawPlayerCard = [&](float x, const char *title,
+                              const Player &player, Color accent)
+    {
+        const Rectangle panel{x, 18.0f, panelWidth, panelHeight};
+        DrawRectangleRounded(panel, 0.12f, 8, panelColor);
 
-    const std::string aiInfo = "AI Player - HP: " + std::to_string(aiPlayer.hp) +
-                               ", AC: " + std::to_string(aiPlayer.ac) +
-                               ", Speed: " + std::to_string(aiPlayer.speed) +
-                               ", Action Points: " + std::to_string(aiPlayer.action_points) + ", Player Class: " + aiPlayer.player_class.name;
-    DrawText(aiInfo.c_str(), 10, 40, 20, WHITE);
+        DrawText(title, static_cast<int>(x + 18), 30, 22, accent);
+        DrawText(player.player_class.name.c_str(),
+                 static_cast<int>(x + 18), 57, 16, LIGHTGRAY);
+
+        const std::string hpText =
+            "HP: " + std::to_string(player.hp) + " / " +
+            std::to_string(player.DEFAULT_HP);
+        DrawText(hpText.c_str(), static_cast<int>(x + 18), 81, 16, RAYWHITE);
+
+        const float barX = x + 18.0f;
+        const float barY = 104.0f;
+        const float barWidth = panelWidth - 36.0f;
+        float hpRatio = player.DEFAULT_HP > 0
+                            ? static_cast<float>(player.hp) / player.DEFAULT_HP
+                            : 0.0f;
+        if (hpRatio < 0.0f)
+            hpRatio = 0.0f;
+        if (hpRatio > 1.0f)
+            hpRatio = 1.0f;
+
+        DrawRectangleRounded(
+            Rectangle{barX, barY, barWidth, 12.0f}, 0.5f, 6,
+            Color{72, 78, 90, 255});
+        DrawRectangleRounded(
+            Rectangle{barX, barY, barWidth * hpRatio, 12.0f}, 0.5f, 6,
+            accent);
+
+        const std::string stats =
+            "AC " + std::to_string(player.ac) +
+            "   Speed " + std::to_string(player.speed) +
+            "   AP " + std::to_string(player.action_points);
+        DrawText(stats.c_str(), static_cast<int>(x + 18), 118, 14, LIGHTGRAY);
+    };
+
+    drawPlayerCard(margin, "HUMAN", humanPlayer, Color{82, 170, 255, 255});
+    drawPlayerCard(margin + panelWidth + gap, "AI", aiPlayer,
+                   Color{255, 105, 105, 255});
+
+    if (!isGameFinished)
+        return;
+
+    DrawRectangle(0, 0, screenWidth, GetScreenHeight(), Color{0, 0, 0, 175});
+
+    const Rectangle dialog{
+        (screenWidth - 380.0f) / 2.0f,
+        (GetScreenHeight() - 230.0f) / 2.0f,
+        380.0f,
+        230.0f};
+    DrawRectangleRounded(dialog, 0.12f, 10, Color{34, 40, 52, 255});
+
+    const char *result = humanPlayer.hp <= 0 ? "AI WINS!" : "YOU WIN!";
+    const int resultWidth = MeasureText(result, 32);
+    DrawText(result,
+             static_cast<int>(dialog.x + (dialog.width - resultWidth) / 2.0f),
+             static_cast<int>(dialog.y + 35.0f),
+             32, RAYWHITE);
+
+    auto drawButton = [](Rectangle bounds, const char *label)
+    {
+        const bool hovered =
+            CheckCollisionPointRec(GetMousePosition(), bounds);
+
+        DrawRectangleRounded(
+            bounds, 0.18f, 8,
+            hovered ? Color{82, 145, 220, 255}
+                    : Color{60, 105, 170, 255});
+
+        const int textWidth = MeasureText(label, 20);
+        DrawText(label,
+                 static_cast<int>(bounds.x + (bounds.width - textWidth) / 2.0f),
+                 static_cast<int>(bounds.y + 14.0f),
+                 20, RAYWHITE);
+
+        return hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    };
+
+    const Rectangle playAgainButton{
+        dialog.x + 35.0f, dialog.y + 105.0f, 145.0f, 50.0f};
+    const Rectangle exitButton{
+        dialog.x + 200.0f, dialog.y + 105.0f, 145.0f, 50.0f};
+
+    if (drawButton(playAgainButton, "Play Again"))
+        ResetGame();
+
+    if (drawButton(exitButton, "Exit"))
+        shouldExit = true;
+}
+
+void Game::ResetGame()
+{
+    BuildGrid();
+
+    humanPlayer.inventory.clear();
+    aiPlayer.inventory.clear();
+    SetUpPlayer(humanPlayer);
+    SetUpPlayer(aiPlayer);
+
+    humanPlayer.setState(Play::getInstance());
+    aiPlayer.setState(Wait::getInstance());
+    aiBehaviourTree->reset();
+
+    isJumping = false;
+    isAttacking = false;
+    chosingIndex = 0;
+    chosenStep = 0;
+    hoveredCellIdx = -1;
+    lastAimDir = AimDir::None;
+    isGameFinished = false;
 }
 
 void Game::Stop()

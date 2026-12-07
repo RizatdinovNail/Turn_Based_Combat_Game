@@ -57,7 +57,7 @@ private:
     bool isClassSelection = true;
     int humanClassChoice = 0;
     int aiClassChoice = 1;
-
+    size_t selectedAttackIndex = 0;
     std::vector<Tile> tilePrototypes;
     std::vector<TileInstance> gridCells;
 

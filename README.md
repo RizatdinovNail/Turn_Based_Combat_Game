@@ -56,7 +56,8 @@ A 3D turn-based combat prototype built with C++20 and raylib.
 | Arrow keys while targeting | Select a target tile or direction | \
 | Enter | Confirm jump or attack | \
 | C | Cancel the current action | \
-| Space | End the human player's turn | 
+| Space | End the human player's turn | \
+| TAB | Cycle the attacks of the player |
 
 ## Gameplay
 

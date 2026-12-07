@@ -340,6 +340,17 @@ void Game::HandleInput()
         chosenStep = 0;
         hoveredCellIdx = -1;
         break;
+    case KEY_TAB:
+    {
+        const auto &attacks = humanPlayer.player_class.attacks;
+        if (!attacks.empty())
+        {
+            selectedAttackIndex =
+                (selectedAttackIndex + 1) % attacks.size();
+            humanPlayer.chosen_attack = attacks[selectedAttackIndex];
+        }
+        break;
+    }
     case KEY_C:
         isJumping = false;
         isAttacking = false;
@@ -354,7 +365,7 @@ void Game::HandleInput()
             humanPlayer.speed -= chosingIndex;
         }
         if (isAttacking)
-            humanPlayer.AttackOponent(aiPlayer, 0);
+            humanPlayer.AttackOponent(aiPlayer, selectedAttackIndex);
         isJumping = false;
         isAttacking = false;
         chosingIndex = 0;
@@ -832,6 +843,19 @@ void Game::DrawUI()
             "   Speed " + std::to_string(player.speed) +
             "   AP " + std::to_string(player.action_points);
         DrawText(stats.c_str(), static_cast<int>(x + 18), 118, 14, LIGHTGRAY);
+
+        if (!humanPlayer.player_class.attacks.empty())
+        {
+            const Attack &attack =
+                humanPlayer.player_class.attacks[selectedAttackIndex];
+
+            const std::string text =
+                "Attack [Tab]: " + attack.name +
+                " | Range: " + std::to_string(attack.range) +
+                " | Damage: " + std::to_string(attack.damage);
+
+            DrawText(text.c_str(), 24, 160, 18, RAYWHITE);
+        }
     };
 
     drawPlayerCard(margin, "HUMAN", humanPlayer, Color{82, 170, 255, 255});

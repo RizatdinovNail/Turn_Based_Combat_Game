@@ -1,5 +1,7 @@
 Game Loop - Turn Based Combat Game
 
+# THIS PROJECT IS FINISHED
+
 1. ~~Grid~~
 2. ~~Display Models on the Grid~~
 3. ~~Create Random floor cells (With damage, normal)~~
@@ -14,5 +16,7 @@ Game Loop - Turn Based Combat Game
 12. ~~Create AI (Behaviour Tree and A\* for the Movement)~~
 13. ~~Game Over / Win Conditions~~
 14. ~~User Interface~~
-15. Change Player/AI Class
+15. ~~Change Player/AI Class~~
+
+
 
